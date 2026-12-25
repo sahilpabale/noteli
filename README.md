@@ -31,6 +31,14 @@ USAGE
 
 # Commands
 
+Use `noteli create --tag work` to append `#work` to the title. You can also type
+space-separated hashtags in the title when creating or updating a note, for
+example `Plan Friday #work #travel`. Edit the title to remove a tag.
+
+`noteli read --tag work` filters the list locally. It matches `#Work` anywhere in
+the title as a whole word, so `#workshop` and plain `work` are excluded.
+Use `noteli read <ID>` to open a result.
+
 <!-- commands -->
 * [`noteli create`](#noteli-create)
 * [`noteli delete <ID>`](#noteli-delete-id)
@@ -47,7 +55,7 @@ create a new note
 
 ```
 USAGE
-  $ noteli create
+  $ noteli create [--tag NAME]
 
 DESCRIPTION
   Helps you create a fresh new Note :)
@@ -123,7 +131,7 @@ read all your notes
 
 ```
 USAGE
-  $ noteli read
+  $ noteli read [--tag NAME]
   $ noteli read <ID>
 
 DESCRIPTION
@@ -131,6 +139,7 @@ DESCRIPTION
 
 EXAMPLES
   $ noteli read
+  $ noteli read --tag work
   $ noteli read 2
 ```
 

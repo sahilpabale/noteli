@@ -1,4 +1,5 @@
-import Command from "@oclif/command";
+import Command, { flags } from "@oclif/command";
+import { hasTag, parseTag } from "../utils/tags";
 import axios from "axios";
 import chalk = require("chalk");
 import inquirer = require("inquirer");
@@ -11,6 +12,13 @@ export class Create extends Command {
   static description = `create a new note
 Helps you create a fresh new Note :)`;
 
+  static flags = {
+    tag: flags.string({
+      description: "Append a hashtag to the note title",
+      parse: parseTag,
+    }),
+  };
+
   async init() {
     if (!(await pingServer())) {
       this.warn("We are having some server issues! Just hold on!");
@@ -19,6 +27,7 @@ Helps you create a fresh new Note :)`;
   }
 
   async run() {
+    const { tag } = this.parse(Create).flags;
     try {
       const token = await new TokenConfig().getToken(this.config.windows);
       if (token == null) {
@@ -59,6 +68,9 @@ Helps you create a fresh new Note :)`;
           ])
           .then(async (answers) => {
             try {
+              if (tag && !hasTag(answers.title, tag)) {
+                answers.title = answers.title.trim() + " " + tag;
+              }
               const response = await axios.post(`${api}/note`, answers, {
                 headers: {
                   Authorization: `Bearer ${token}`,

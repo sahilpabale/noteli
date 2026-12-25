@@ -1,4 +1,5 @@
-import Command from "@oclif/command";
+import Command, { flags } from "@oclif/command";
+import { hasTag, parseTag } from "../utils/tags";
 import axios from "axios";
 import chalk = require("chalk");
 import ux from "cli-ux";
@@ -11,6 +12,13 @@ export class Read extends Command {
   static description = `read all your notes
 You can read all your notes or some specific note too.`;
 
+  static flags = {
+    tag: flags.string({
+      description: "List notes with this exact hashtag in the title (case-insensitive)",
+      parse: parseTag,
+    }),
+  };
+
   async init() {
     if (!(await pingServer())) {
       this.warn("We are having some server issues! Just hold on!");
@@ -18,13 +26,13 @@ You can read all your notes or some specific note too.`;
     }
   }
 
-  static usage = ["read", "read <ID>"];
+  static usage = ["read [--tag NAME]", "read <ID>"];
 
   static args = [{ name: "id" }];
 
-  static examples = ["$ noteli read", "$ noteli read 2"];
+  static examples = ["$ noteli read", "$ noteli read --tag work", "$ noteli read 2"];
 
-  readAllNotes = async () => {
+  readAllNotes = async (tag?: string) => {
     try {
       new TokenConfig()
         .getToken(this.config.windows)
@@ -44,12 +52,17 @@ You can read all your notes or some specific note too.`;
 
               ux.action.stop("\n");
 
-              let note;
+              const notes = response.data.data.filter(
+                (note: { title: string }) => !tag || hasTag(note.title, tag)
+              );
+              if (tag && !notes.length) {
+                this.log("No notes tagged " + tag);
+                return;
+              }
 
               this.log(chalk.bold(chalk.blueBright("ID\tNote Title")));
 
-              for (let i = 0; i < response.data.data.length; i++) {
-                note = response.data.data[i];
+              for (const note of notes) {
                 this.log(
                   chalk.greenBright("#" + note.noteId + "\t" + note.title)
                 );
@@ -142,22 +155,13 @@ You can read all your notes or some specific note too.`;
   };
 
   async run() {
-    let ops = "all";
-
-    try {
-      const { args } = this.parse(Read);
-
-      if (args.id != null) {
-        ops = args.id;
-      }
-
-      if (ops == "all") {
-        await this.readAllNotes();
-      } else {
-        await this.readNote(parseInt(args.id));
-      }
-    } catch (error) {
-      this.log(error);
+    const { args, flags } = this.parse(Read);
+    if (args.id == null || args.id === "all") {
+      await this.readAllNotes(flags.tag);
+    } else if (flags.tag) {
+      this.error("Use --tag without a note ID.");
+    } else {
+      await this.readNote(parseInt(args.id));
     }
   }
 }
